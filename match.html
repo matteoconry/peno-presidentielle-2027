@@ -3,7 +3,7 @@
 <!-- La page ne peut rien envoyer : le navigateur bloque toute demande vers un site. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
-<title>Match de l'essai de la carte</title>
+<title>Match de Péno Présidentielle 2027</title>
 <meta name="claude:search" content="Jeu de tirs au but en français, pour téléphone. On choisit les Rouges ou les Bleus et sa région, puis on joue jusqu'à 5 matchs par jour contre l'ordinateur en glissant le doigt, et on partage son score. On choisit et on personnalise son personnage (peau, coiffure, chapeau, lunettes). Style cartoon coloré, stade et gardiens caricaturés. Jeu de penalty satirique.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta name="description" content="5 tirs, 5 plongeons, 5 matchs par jour. Jeu satirique, ni sondage, ni site officiel.">
@@ -104,7 +104,7 @@ select{display:block;width:100%;height:54px;margin-top:4px;padding:0 12px;border
 <button class="lien" id="changer">Changer mon personnage</button>
 <button class="lien" data-infos>Qui fait ce jeu ? Vie privée</button></section>
 <section class="ecran" id="fin" hidden><canvas class="moi" id="p-fin" aria-hidden="true"></canvas><h2></h2><p></p><p class="petit" id="adv"></p><div class="jours"></div>
-<button class="seul n" id="suivant">Voir la carte</button></section>
+<div class="duo"><button class="n" id="suivant">Voir la carte</button><button class="w" data-partager>Partager</button></div></section>
 <section class="ecran" id="infos" hidden><h2>À propos du jeu</h2>
 <p>Jeu satirique, ni sondage, ni site officiel.</p>
 <p>Les personnages sont inventés. Le jeu n'a aucun lien avec un parti, un candidat, un club ou une institution.</p>
@@ -479,7 +479,7 @@ function terminer(){etat='menu';const a=total(res),b=total(adv),v=a>b;
   $('fin').querySelector('h2').textContent=(v?'Gagné ':'Perdu ')+a+' à '+b;
   aujourdhui();E.faits.push(v?1:0);E.match=null;E.dernier={v,a,b,res:res.slice(),subite:res.length>5};garderE();dire({fin:1,v:+v});
   const reste=MATCHS-E.faits.length;
-  $('fin').querySelector('p').textContent=(res.length>5?'En mort subite ! ':'')+(reste>0?`Encore ${reste} match${reste>1?'s':''} aujourd'hui.`:'C\'était ton dernier match du jour. Résultat à 20 h !');
+  $('fin').querySelector('p').textContent=(res.length>5?'En mort subite ! ':'')+(reste>0?`Encore ${reste} match${reste>1?'s':''} avant 19 h 45.`:'C\'était ton dernier match. Résultat à 20 h !');
   $('adv').textContent=`${PERSOS[autre()][lui.p].nom} : « ${PERSOS[autre()][lui.p].mot} » `;$('adv').insertAdjacentHTML('beforeend','<span id="robot">Robot</span>');
   $('suivant').textContent='Voir la carte';
   pastilles();montrer('fin');portrait($('p-fin'),moi,E.perso,v?'rire':'triste');$('cri').className='';$('aide').textContent='';
@@ -592,7 +592,7 @@ document.addEventListener('touchmove',e=>{if(!e.target.closest?.('.ecran'))e.pre
 
 /* ---------- MÉMOIRE DU TÉLÉPHONE : rien d'autre n'est gardé, et rien n'est envoyé ---------- */
 const dire=m=>parent.postMessage({peno:1,...m},location.origin);
-const CLE='peno-carte',neuf=()=>({camp:null,region:null,perso:null,jour:'',faits:[],match:null,dernier:null});
+const CLE='peno',neuf=()=>({camp:null,region:null,perso:null,jour:'',faits:[],match:null,dernier:null});
 let E=neuf();
 function lireE(){try{const d=JSON.parse(localStorage.getItem(CLE)||'null');if(!d)return;
   const l=x=>Array.isArray(x)?x.map(Boolean):[];
@@ -660,7 +660,7 @@ async function partager(b){
   $('copie')?.remove();
   if(navigator.share)try{await navigator.share({text:t});return}catch(e){if(e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(t);dit('Score copié !')}catch(e){ // dernier recours : texte à copier à la main
-    const z=document.createElement('textarea');z.id='copie';z.readOnly=true;z.value=t;z.setAttribute('aria-label','Message à copier');b.closest('.ecran').querySelector('.lien').before(z);z.focus();z.select()}}
+    const z=document.createElement('textarea');z.id='copie';z.readOnly=true;z.value=t;z.setAttribute('aria-label','Message à copier');b.closest('.ecran').append(z);z.focus();z.select()}}
 for(const b of document.querySelectorAll('[data-partager]'))b.onclick=()=>partager(b);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ecran==='accueil')accueil()});
 
@@ -672,9 +672,10 @@ function boucle(n){const dt=Math.min(.034,(n-avant)/1000||0);avant=n;if(W&&H){pa
 taille();poser();etat='menu';$('aide').textContent='';score();
 montrer(null);$('quitter').hidden=true;$('hud').hidden=true;
 // Liaison avec la carte (même site) : elle envoie le camp, la région et le jour ; le match renvoie gagné ou perdu
-addEventListener('message',e=>{const d=e.data;if(e.source!==parent||e.origin!==location.origin||!d||!d.depart||!CAMPS[d.camp]||!REGIONS.includes(d.region))return;
+addEventListener('message',e=>{const d=e.data;if(e.source===parent&&e.origin===location.origin&&d&&d.trop){$('fin').querySelector('p').textContent='Match fini après 20 h : il ne compte pas. Une nouvelle journée a commencé.';return}
+  if(e.source!==parent||e.origin!==location.origin||!d||!d.depart||!CAMPS[d.camp]||!REGIONS.includes(d.region))return;
   lireE();const j=String(d.jour);if(E.camp!==d.camp||E.region!==d.region||E.jour!==j)E.match=null;
-  let nouveau=0;if(E.camp!==d.camp){E.perso=null;try{const q=JSON.parse(localStorage.getItem('peno')||'null');if(q&&q.camp===d.camp&&q.perso)E.perso=lirePerso(d.camp,q.perso)}catch(_){}if(!E.perso){E.perso=neufPerso(d.camp);nouveau=1}}
+  let nouveau=E.camp!==d.camp;try{if(!JSON.parse(localStorage.getItem(CLE)).perso)nouveau=true}catch(_){}if(nouveau)E.perso=neufPerso(d.camp);
   moi=E.camp=d.camp;E.region=d.region;E.jour=j;E.faits=d.faits.map(Number).slice(0,MATCHS);garderE();
   sonOn=!!d.son;$('son').textContent='Son : '+(sonOn?'oui':'non');lui=neufPerso(autre(),0);
   if(d.perso)editer(0);else if(nouveau)editer(1);else lancer()});

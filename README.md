@@ -2,8 +2,11 @@
 
 Jeu satirique de tirs au but, pour téléphone. Ni sondage, ni site officiel.
 
-5 tirs, 5 plongeons, 5 matchs par jour contre l'ordinateur. Tout le jeu est dans `index.html`, sans installation.
+On choisit son camp et sa région, puis on joue 5 matchs par jour. À 20 h, heure de Paris, chaque région de la carte passe au camp qui a gagné le plus de matchs. Version solo : tous les autres joueurs sont des robots et leurs résultats sont inventés.
 
-Le camp, la région et les résultats restent dans l'appareil du joueur. La page n'envoie rien : une règle de sécurité (CSP) l'en empêche.
+- `index.html` : la carte, les règles et les informations.
+- `match.html` : le match de tirs au but, ouvert par la carte.
 
-Polices : Lilita One et Nunito, sous licence SIL Open Font License 1.1.
+Le camp, la région, le personnage et les résultats restent dans l'appareil du joueur. Les pages n'envoient rien : une règle de sécurité (CSP) les en empêche.
+
+Polices : Lilita One et Nunito, sous licence SIL Open Font License 1.1. Contours de la carte : Natural Earth, domaine public.
