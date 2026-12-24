@@ -67,6 +67,13 @@ button:focus-visible,.reg:focus-visible{outline:4px solid #fff;outline-offset:2p
 #cri span{display:inline-block;margin-top:6px;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:5px 12px;font-weight:900}
 @media(max-height:620px){.cote canvas{height:50px;width:42px}#bas p{margin-bottom:5px}#bas h2{font-size:19px}.act{min-height:44px}}
 @media(prefers-reduced-motion:reduce){.saute,.but,#cri b{animation:none}}
+.roue{width:46px;padding:0;display:grid;place-items:center}
+.regl{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:56px;background:#fff;border:3px solid var(--ink);border-radius:16px;margin-top:10px;font-size:20px;text-align:left}
+.regl i{flex:none;width:58px;height:32px;border:3px solid var(--ink);border-radius:99px;background:#cfc8b4;position:relative}.regl i::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:var(--ink)}
+.regl[aria-checked=true] i{background:#2fae5b}.regl[aria-checked=true] i::after{left:28px;background:#fff}.regl:disabled{opacity:.5}
+.note{font-size:14px;margin-top:8px}
+.carteid{display:grid;grid-template-columns:128px 1fr;gap:14px;align-items:center;border:4px solid var(--ink);border-radius:18px;margin-top:12px;color:#fff;overflow:hidden}.carteid canvas{width:128px;height:160px;display:block;align-self:end}.carteid b{display:block;font:400 25px/1.1 "Lilita One",Impact,sans-serif;margin-bottom:4px}.carteid>div{padding:10px 10px 10px 0;overflow-wrap:break-word}
+.chif{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;text-align:center;font-size:14px;line-height:1.2}.chif div{border:3px solid var(--ink);border-radius:14px;padding:6px 4px}.chif b{display:block;font:400 27px/1.1 "Lilita One",Impact,sans-serif}
 .feuille p+p{margin-top:8px}.vide{background:#fff;border:3px dashed #c2185b;color:#a3104a;border-radius:8px;padding:0 8px;font-weight:900}
 .lien{display:block;width:100%;min-height:44px;margin-top:10px;background:none;border:0;font:900 16px Nunito,sans-serif;text-decoration:underline;text-underline-offset:3px}
 </style></head><body>
@@ -75,7 +82,7 @@ button:focus-visible,.reg:focus-visible{outline:4px solid #fff;outline-offset:2p
 <div id="heure"><b class="gros" id="h"></b><span>heure de Paris</span></div>
 <div class="cote"><canvas id="pb" aria-hidden="true"></canvas><div><span class="gros B" id="sb"></span><span>Bleus</span></div></div></div>
 <main id="zone"><svg id="carte" viewBox="0 0 400 452" role="group" aria-label="Carte de France des 18 régions"></svg>
-<div id="outils"><button class="pt" data-a="regles">Règles</button><button class="pt" data-a="soirs">Soirs passés</button></div>
+<div id="outils"><span><button class="pt" data-a="regles">Règles</button> <button class="pt" data-a="soirs">Soirs passés</button></span><button class="pt roue" data-a="reglages" aria-label="Paramètres"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M10 1h4l.6 3 2 .9L19.200 3.200 21.800 5.800 20.100 8.400l.9 2 3 .6v3l-3 .6-.9 2 1.700 2.600-2.600 2.600-2.600-1.700-2 .9-.6 3h-4l-.6-3-2-.9-2.600 1.700L2.200 19.200l1.700-2.600-.9-2-3-.6v-3l3-.6.9-2L2.200 5.800 4.800 3.200l2.600 1.700 2-.9zM12 8a4.300 4.300 0 1 0 0 8.600A4.300 4.300 0 1 0 12 8z"/></svg></button></div>
 <div id="cri" aria-live="polite"></div></main>
 <section id="bas"><div id="panneau"></div><p id="mention">Jeu satirique, ni sondage, ni site officiel</p></section>
 <div id="voile" hidden></div><section class="feuille" id="feuille" role="dialog" aria-modal="true" aria-labelledby="titre" hidden></section>
@@ -87,7 +94,7 @@ button:focus-visible,.reg:focus-visible{outline:4px solid #fff;outline-offset:2p
 <p>Contact : <span data-site="contact"></span></p>
 <p>Hébergeur (nom et adresse) : <span data-site="hebergeur"></span></p>
 <h3>Vie privée</h3>
-<p>Ton camp, ta région, ton personnage, ta carte, tes résultats et le match en cours sont gardés seulement dans ton téléphone ou ton ordinateur. Le jeu ne les envoie à personne, pas même à nous.</p>
+<p>Ton camp, ta région, ton personnage, ta carte, tes résultats, tes réglages et le match en cours sont gardés seulement dans ton téléphone ou ton ordinateur. Le jeu ne les envoie à personne, pas même à nous. Tu peux tout effacer dans « Paramètres ».</p>
 <p>Pas de compte, pas de publicité, pas de mesure d'audience. Comme pour tout site, l'hébergeur voit l'adresse internet (IP) de ton appareil quand il t'envoie la page.</p>
 <p>Quand tu partages un score, ni ton camp ni ta région n'apparaissent dans le message.</p>
 </template>
@@ -211,24 +218,33 @@ const LIM=[PEAUX,COIFFES,POILS,CHAPEAUX,LUNETTES].map(a=>a.length);
 function lirePerso(camp,d){const i=d&&Number.isInteger(d.p)&&PERSOS[camp][d.p]?d.p:0,j=neufPerso(camp,i);if(d&&Array.isArray(d.l))LIM.forEach((n,k)=>{const v=d.l[k];if(Number.isInteger(v)&&v>=0&&v<n)j.l[k]=v});return j}
 
 
-let ac,bruit,foule,sortie,sonOn=true;
-function audio(){try{
-  if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();
+let ac,bruit,foule,sortie,sonOn=true,bloque=false,enAttente=null;
+// Un seul moteur de son pour tout le jeu : celui de la carte. Le match (dans son cadre) l'emprunte, il est donc déjà débloqué au coup d'envoi.
+const HAUT=(()=>{try{return parent!==self&&parent.SON||null}catch(e){return null}})();
+const muet=()=>!ac||!sonOn||ac.state!=='running'; // en pause, on ne range rien : sinon tout partirait d'un coup au réveil
+function audio(geste){
+  if(HAUT){({ac,bruit,foule,sortie}=HAUT.audio(geste));sonOn=HAUT.reg.son;return}
+  try{
+  if(ac&&geste&&bloque&&ac.state!=='running'){try{ac.close()}catch(e){}ac=null} // l'iPhone a coupé ce moteur pour de bon : on en refait un
+  if(!ac){bloque=false;ac=new(window.AudioContext||window.webkitAudioContext)();
     bruit=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=bruit.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-    const s=ac.createBufferSource(),f=ac.createBiquadFilter();foule=ac.createGain();s.buffer=bruit;s.loop=true;f.type='bandpass';f.frequency.value=650;f.Q.value=.6;foule.gain.value=0;sortie=ac.createGain();const lim=ac.createDynamicsCompressor();sortie.connect(lim).connect(ac.destination);s.connect(f).connect(foule).connect(sortie);s.start()}
-  if(ac.state!=='running')ac.resume();
-  sortie.gain.setTargetAtTime(sonOn?1:0,ac.currentTime,.02);foule.gain.setTargetAtTime(sonOn?.035:0,ac.currentTime,.3)}catch(e){}}
-function ton(f0,f1,d,vol,type='sine',w=0){if(!ac||!sonOn)return;const t=ac.currentTime+w,o=ac.createOscillator(),v=ac.createGain();o.type=type;
+    const s=ac.createBufferSource(),f=ac.createBiquadFilter();foule=ac.createGain();s.buffer=bruit;s.loop=true;f.type='bandpass';f.frequency.value=650;f.Q.value=.6;foule.gain.value=0;sortie=ac.createGain();const lim=ac.createDynamicsCompressor();sortie.connect(lim).connect(ac.destination);s.connect(f).connect(foule).connect(sortie);s.start();
+    ac.onstatechange=()=>{if(ac&&ac.state==='running'){bloque=false;const a=enAttente;enAttente=null;if(a&&Date.now()-a.t<1500)a.f()}};if(typeof brancherMusique==='function')brancherMusique(lim)}
+  if(ac.state!=='running'){const a=ac;a.resume()?.catch?.(()=>{});if(geste)setTimeout(()=>{if(a===ac&&a.state!=='running'&&!document.hidden)bloque=true},700)}
+  if(typeof niveaux==='function')niveaux()}catch(e){}}
+function quandPret(f){if(HAUT)return HAUT.quandPret(f);if(ac&&ac.state==='running')f();else enAttente={f,t:Date.now()}}
+for(const e of['touchend','pointerup','click','keydown'])addEventListener(e,()=>{if(!ac||ac.state!=='running')audio(true)},{capture:true,passive:true}); // chaque toucher réveille le son s'il dort
+function ton(f0,f1,d,vol,type='sine',w=0){if(muet())return;const t=ac.currentTime+w,o=ac.createOscillator(),v=ac.createGain();o.type=type;
   o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+d);v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(v).connect(sortie);o.start(t);o.stop(t+d)}
-function souffle(fr,d,vol){if(!ac||!sonOn)return;const t=ac.currentTime,s=ac.createBufferSource(),f=ac.createBiquadFilter(),v=ac.createGain();s.buffer=bruit;f.type='bandpass';f.frequency.value=fr;
+function souffle(fr,d,vol){if(muet())return;const t=ac.currentTime,s=ac.createBufferSource(),f=ac.createBiquadFilter(),v=ac.createGain();s.buffer=bruit;f.type='bandpass';f.frequency.value=fr;
   v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(f).connect(v).connect(sortie);s.start(t);s.stop(t+d)}
 // Fanfare de village : trompettes, tuba et tambour, fabriqués par le code. w : dans combien de secondes
-function cuivre(w,f,l,vol=.13,bas){if(!ac||!sonOn)return;const t=ac.currentTime+w,v=ac.createGain(),q=ac.createBiquadFilter(),m=ac.createOscillator(),mg=ac.createGain();q.type='lowpass';q.frequency.value=bas?600:f*4.5;m.frequency.value=5.5;mg.gain.value=f*.012;m.connect(mg);
+function cuivre(w,f,l,vol=.13,bas){if(muet())return;const t=ac.currentTime+w,v=ac.createGain(),q=ac.createBiquadFilter(),m=ac.createOscillator(),mg=ac.createGain();q.type='lowpass';q.frequency.value=bas?600:f*4.5;m.frequency.value=5.5;mg.gain.value=f*.012;m.connect(mg);
   v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(vol,t+.03);v.gain.setValueAtTime(vol,t+l*.6);v.gain.exponentialRampToValueAtTime(.0001,t+l);
   for(const[k,ty]of[[1,'sawtooth'],[1.006,'square']]){const o=ac.createOscillator();o.type=bas?'triangle':ty;o.frequency.value=f*k;mg.connect(o.frequency);o.connect(q);o.start(t);o.stop(t+l)}
   m.start(t);m.stop(t+l);q.connect(v).connect(sortie)}
 const tuba=(w,f,l=.2)=>cuivre(w,f,l,.22,1);
-function caisse(w){if(!ac||!sonOn)return;const t=ac.currentTime+w,s=ac.createBufferSource(),f=ac.createBiquadFilter(),v=ac.createGain();s.buffer=bruit;f.type='bandpass';f.frequency.value=1900;f.Q.value=.7;v.gain.setValueAtTime(.25,t);v.gain.exponentialRampToValueAtTime(.001,t+.12);s.connect(f).connect(v).connect(sortie);s.start(t);s.stop(t+.13);ton(190,120,.09,.2,'triangle',w)}
+function caisse(w){if(muet())return;const t=ac.currentTime+w,s=ac.createBufferSource(),f=ac.createBiquadFilter(),v=ac.createGain();s.buffer=bruit;f.type='bandpass';f.frequency.value=1900;f.Q.value=.7;v.gain.setValueAtTime(.25,t);v.gain.exponentialRampToValueAtTime(.001,t+.12);s.connect(f).connect(v).connect(sortie);s.start(t);s.stop(t+.13);ton(190,120,.09,.2,'triangle',w)}
 const grosse=w=>ton(120,42,.3,.5,'sine',w);
 const FANFARE={
   but(){[[392,0,.13],[392,.15,.13],[523,.3,.13],[659,.45,.28],[523,.75,.13],[784,.9,.6]].forEach(([f,w,l])=>{cuivre(w+.05,f,l);cuivre(w+.05,f*.75,l,.06)});[0,.3,.6,.9].forEach((w,i)=>{tuba(w+.05,i%2?98:131);caisse(w+.2)});grosse(.95)},
@@ -237,6 +253,39 @@ const FANFARE={
   gagne(){[[523,0,.2],[523,.22,.1],[523,.33,.1],[659,.45,.2],[587,.67,.1],[659,.78,.1],[784,.9,.42],[659,1.35,.2],[784,1.57,.2],[1047,1.8,.9]].forEach(([f,w,l])=>{cuivre(w,f,l,.12);cuivre(w,f*.75,l,.06)});for(let i=0;i<9;i++){tuba(i*.225,i%2?98:131,.18);if(i%2)caisse(i*.225)}grosse(1.8);grosse(0)},
   perdu(){[[392,0],[370,.32],[349,.64]].forEach(([f,w])=>cuivre(w,f/2,.28,.15));tuba(.98,82,1.1);cuivre(.98,165,1,.1);grosse(.98)}};
 
+/* ---------- RÉGLAGES ET MUSIQUE ---------- */
+const REG={son:true,musique:true};try{const x=JSON.parse(localStorage.getItem('peno-reglages')||'null');for(const k in REG)if(x&&typeof x[k]==='boolean')REG[k]=x[k]}catch(e){}sonOn=REG.son;
+function regler(k,v){REG[k]=v;sonOn=REG.son;try{localStorage.setItem('peno-reglages',JSON.stringify(REG))}catch(e){}audio(true)}
+let zik=null,bas_=0,iN=0,t0=null; // zik : volume de la musique ; bas_ : heure jusqu'à laquelle elle se fait petite
+// La Marseillaise (Rouget de Lisle, 1792), jouée par le code en « ta ta ta ». Une ligne = [note, durée en temps], 0 = silence.
+const AIR=`D4 .25 D4 .75 D4 .25|G4 1 G4 1 A4 1 A4 1|D5 1.5 B4 .5 G4 .75 G4 .25 B4 .75 G4 .25|E4 1 C5 2 A4 .75 F#4 .25|G4 2 0 1 G4 .75 A4 .25|B4 1 B4 1 B4 1 C5 .75 B4 .25|B4 1 A4 1 0 1 A4 .75 B4 .25|C5 1 C5 1 C5 1 D5 .75 C5 .25|B4 2 0 1 D5 .75 D5 .25|D5 1 B4 .75 G4 .25 D5 1 B4 .75 G4 .25|D4 2 0 .75 D4 .25 D4 .75 F#4 .25|A4 2 C5 1 A4 .75 F#4 .25|A4 1 G4 1 F4 2|E4 1 G4 .75 G4 .25 G4 1 F#4 .75 G4 .25|A4 3 0 .5 A4 .5|A#4 1.5 A#4 .5 A#4 .5 A#4 .5 C5 .5 D5 .5|A4 3 A#4 .5 A4 .5|G4 1.5 G4 .5 G4 .5 A#4 .5 A4 .5 G4 .5|G4 1 F#4 .5 0 2.25 D5 .25|D5 2.75 D5 .25 B4 .75 G4 .25|A4 3 0 .75 D5 .25|D5 2.75 D5 .25 B4 .75 G4 .25|A4 2.5 0 .5 D4 1|G4 2 0 1 A4 1|B4 2 0 2|C5 2 D5 1 E5 1|A4 2.5 0 .5 E5 1|D5 2.75 B4 .25 C5 .75 A4 .25|G4 2 0 .75`,
+  BASSE='GD GG CD GG GG DD AD GG GG DD DD GG CC DD GD DD GG DD GG DD GG DD GD GG CC DD GD GG'.split(' '),TEMPS=60/126;
+const hz=n=>440*2**((({C:0,D:2,E:4,F:5,G:7,A:9,B:11})[n[0]]+(n[1]==='#'?1:0)+12*(n.at(-1)-4)-9)/12);
+const PARTITION=(()=>{const e=[];let b=-1.25;const m=AIR.replace(/\|/g,' ').split(' ');for(let i=0;i<m.length;i+=2){if(m[i]!=='0')e.push([b,'ta',hz(m[i]),+m[i+1]]);b+=+m[i+1]}
+  BASSE.forEach((x,i)=>[...x].forEach((n,k)=>{const f=hz(n+(n==='G'||n==='A'?2:3));e.push([i*4+k*2,'pom',f,1],[i*4+k*2+1,'tchik',f*2,1])}));
+  for(const i of[23])e.push([i*4+2,'pouet',0,1],[i*4+3,'pouet',0,1]);for(const i of[13,19,25])e.push([i*4+3,'pouet',0,1]);
+  return e.sort((x,y)=>x[0]-y[0])})(),TOUR=112;
+function env(t,a,l,v,vers){const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+a);g.gain.setValueAtTime(v,t+Math.max(a,l*.55));g.gain.exponentialRampToValueAtTime(.0001,t+l);g.connect(vers||zik);return g}
+function osc(t,f,l,ty,vers,vib){const o=ac.createOscillator();o.type=ty;o.frequency.setValueAtTime(f,t);if(vib){const m=ac.createOscillator(),k=ac.createGain();m.frequency.value=6;k.gain.setValueAtTime(0,t);k.gain.linearRampToValueAtTime(f*vib,t+l*.6);m.connect(k).connect(o.frequency);m.start(t);m.stop(t+l)}o.connect(vers);o.start(t);o.stop(t+l);return o}
+const JEU={
+  ta(t,f,d){const l=d>=2?d*TEMPS*.92:Math.min(d*TEMPS*.8,.3),g=env(t+.012,.014,l,.2),v=d>=2?.022:0; // une voix nasillarde : « t » soufflé, puis « a » (trois bosses de voyelle)
+    for(const[q,k,w]of[[820,5,1.5],[1250,7,1],[2700,8,.45]]){const b=ac.createBiquadFilter(),h=ac.createGain();b.type='bandpass';b.frequency.value=q;b.Q.value=k;h.gain.value=w;b.connect(h).connect(g);osc(t+.012,f,l,'sawtooth',b,v)}
+    const c=ac.createGain();c.gain.value=.6;c.connect(g);osc(t+.012,f,l,'triangle',c,v); // la note bien nette dessous
+    const s=ac.createBufferSource(),b=ac.createBiquadFilter();s.buffer=bruit;b.type='highpass';b.frequency.value=3200;s.connect(b).connect(env(t,.002,.03,.1));s.start(t,.3);s.stop(t+.04)},
+  pom(t,f){osc(t,f,.24,'triangle',env(t,.012,.24,.3)).frequency.exponentialRampToValueAtTime(f*.97,t+.24)},
+  tchik(t,f){const g=env(t,.006,.09,.05);osc(t,f*2,.09,'square',g);osc(t,f*3,.09,'square',g);const s=ac.createBufferSource(),b=ac.createBiquadFilter();s.buffer=bruit;b.type='bandpass';b.frequency.value=5200;s.connect(b).connect(env(t,.002,.05,.09));s.start(t,.7);s.stop(t+.06)},
+  pouet(t){const b=ac.createBiquadFilter();b.type='bandpass';b.frequency.value=900;b.Q.value=1.4;b.connect(env(t,.015,.2,.13));osc(t,294,.2,'square',b).frequency.exponentialRampToValueAtTime(220,t+.2)}};
+function brancherMusique(lim){zik=ac.createGain();zik.gain.value=0;zik.connect(lim);t0=null}
+const chante=()=>REG.son&&REG.musique;
+function niveaux(){if(!ac)return;const t=ac.currentTime,enMatch=!!cadre&&!cadre.dataset.perso;sortie.gain.setTargetAtTime(REG.son?1:0,t,.02);if(!enMatch||!REG.son)foule.gain.setTargetAtTime(0,t,.2);
+  zik.gain.setTargetAtTime(!chante()||etat==='revele'?0:Date.now()<bas_?.06:enMatch?.28:.6,t,.12)}
+function ambiance(){if(ac&&REG.son)foule.gain.setTargetAtTime(.035,ac.currentTime,.3)}
+function baisser(s){bas_=Date.now()+s*1000;niveaux();setTimeout(niveaux,s*1000+30)}
+setInterval(()=>{if(!ac||ac.state!=='running'||!chante()||document.hidden){t0=null;return}
+  const n=ac.currentTime;if(t0===null){let q=PARTITION[iN][0];t0=n+.12-q*TEMPS}
+  for(let q;(q=t0+PARTITION[iN][0]*TEMPS)<n+.45;){if(q>n-.05)JEU[PARTITION[iN][1]](Math.max(q,n),PARTITION[iN][2],PARTITION[iN][3]);if(++iN>=PARTITION.length){iN=0;t0+=TOUR*TEMPS}}},90);
+document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden)ac.suspend()?.catch?.(()=>{});else audio()});
+window.SON={reg:REG,regler,quandPret,baisser,audio(geste){audio(geste);return{ac,bruit,foule,sortie}}};
 /* ---------- CARTE : contours Natural Earth (domaine public), simplifiés. [tracé, x, y du centre] ---------- */
 const GEO={"Hauts-de-France":["M170.5 44.0L177.8 50.8L177.6 58.2L179.9 74.7L177.8 75.4L182.3 77.9L186.9 76.3L193.4 77.7L199.4 81.1L213.1 80.8L214.0 84.2L221.4 89.9L226.0 83.9L224.1 82.9L225.5 72.9L231.1 69.9L234.8 70.7L235.1 60.7L239.5 56.8L239.0 48.3L236.7 41.8L238.5 37.2L234.1 34.0L225.5 34.8L225.0 30.1L216.1 27.1L215.0 20.4L212.1 17.4L207.3 20.5L199.8 15.1L198.4 6.0L185.4 8.9L176.0 13.9L175.0 38.4Z",206,54],"Grand Est":["M239.0 48.3L239.5 56.8L235.1 60.7L234.8 70.7L231.1 69.9L225.5 72.9L224.1 82.9L226.0 83.9L221.4 89.9L219.5 93.6L223.0 98.8L219.5 106.3L227.6 115.6L232.9 124.2L254.6 121.4L259.7 128.6L259.3 132.6L264.3 133.2L267.1 136.3L270.7 133.2L277.7 132.1L277.9 127.6L284.0 121.3L288.5 120.2L291.0 122.7L300.3 121.9L310.9 129.1L314.4 138.2L320.5 140.0L325.4 134.0L323.4 126.6L325.3 118.3L323.9 114.9L327.8 104.9L328.7 95.1L335.4 87.0L337.2 81.4L330.7 79.2L323.8 79.6L317.2 75.0L314.3 77.5L303.5 74.2L300.6 76.2L294.8 66.1L286.0 64.3L281.8 66.4L276.7 62.6L270.0 64.8L256.8 53.9L254.6 54.3L252.8 47.3L254.6 41.1L250.1 43.3L249.6 46.8L244.3 49.1Z",269,95],"Provence-Alpes-Côte d'Azur":["M242.5 291.5L250.8 291.5L252.3 294.7L259.3 295.5L262.1 291.9L268.8 292.2L265.9 296.0L272.2 294.8L273.8 300.0L281.6 300.8L287.9 305.9L310.2 299.1L307.8 296.1L311.2 291.3L316.3 289.5L317.6 285.8L322.0 285.3L322.2 281.5L326.9 280.1L331.4 275.9L330.6 273.2L335.8 264.6L334.7 261.3L326.1 263.7L316.2 259.5L313.1 255.1L312.3 248.5L317.6 243.1L314.0 236.7L308.4 234.4L305.5 227.3L301.1 230.1L295.3 228.4L298.7 237.5L289.9 238.8L280.5 246.3L279.3 252.7L275.7 252.2L276.6 257.5L280.1 258.2L281.5 264.5L276.1 265.8L267.9 259.6L258.2 261.7L254.1 260.5L256.2 267.8L259.4 270.3L254.0 275.9L253.1 282.5Z",300,274],"Auvergne-Rhône-Alpes":["M305.5 227.3L311.1 226.8L316.7 223.2L318.9 215.8L314.1 212.3L313.3 207.5L308.8 204.8L308.8 200.8L314.3 196.8L309.6 189.6L306.7 178.3L299.4 177.9L292.7 183.2L294.6 185.9L286.4 190.3L290.6 181.6L288.6 179.5L284.2 185.0L278.1 182.6L274.6 185.9L269.2 178.7L259.6 177.3L256.2 189.7L252.0 185.0L246.1 185.5L243.1 189.9L232.9 188.5L235.5 184.3L234.8 178.9L228.7 175.9L225.0 168.8L214.6 170.8L210.4 167.0L198.8 172.1L199.7 176.1L194.2 177.1L190.4 180.9L196.0 186.5L199.1 197.7L194.0 203.0L197.2 207.9L195.6 212.2L196.2 219.2L188.4 225.6L184.7 234.9L187.8 247.8L195.6 246.5L202.4 236.5L209.1 247.4L212.9 238.0L219.7 235.7L221.9 240.2L225.6 238.7L232.8 243.3L238.0 259.2L243.4 260.7L246.4 258.5L254.1 260.5L258.2 261.7L267.9 259.6L276.1 265.8L281.5 264.5L280.1 258.2L276.6 257.5L275.7 252.2L279.3 252.7L280.5 246.3L289.9 238.8L298.7 237.5L295.3 228.4L301.1 230.1Z",259,222],"Nouvelle-Aquitaine":["M118.8 313.5L119.4 307.6L125.3 301.2L128.5 294.8L125.2 285.8L121.0 283.8L123.2 279.6L122.6 273.8L128.1 271.1L144.9 267.8L146.6 269.2L152.9 265.4L154.0 256.6L157.5 257.1L156.2 250.9L164.4 243.9L170.7 232.0L177.8 236.4L184.7 234.9L188.4 225.6L196.2 219.2L195.6 212.2L197.2 207.9L194.0 203.0L199.1 197.7L196.0 186.5L190.4 180.9L177.9 179.5L168.7 183.1L163.7 182.3L160.8 176.1L156.6 173.7L155.6 168.3L150.4 159.9L141.3 160.4L141.1 156.8L135.0 152.1L118.9 155.1L116.9 157.4L109.3 156.1L116.4 171.8L116.0 179.2L112.5 183.1L107.3 180.6L103.2 182.2L100.8 187.8L103.4 190.1L103.6 197.5L100.1 204.6L108.9 212.4L111.1 215.9L113.5 229.1L110.5 219.5L102.6 210.0L101.0 212.9L96.1 245.0L98.8 239.5L102.0 243.7L98.2 243.7L92.6 267.6L88.2 283.8L80.2 294.2L89.4 296.6L86.8 302.5L100.4 307.9L106.5 308.6L111.6 315.3ZM99.6 194.0L95.3 191.5L99.4 200.5Z",144,210],"Occitanie":["M254.1 260.5L246.4 258.5L243.4 260.7L238.0 259.2L232.8 243.3L225.6 238.7L221.9 240.2L219.7 235.7L212.9 238.0L209.1 247.4L202.4 236.5L195.6 246.5L187.8 247.8L184.7 234.9L177.8 236.4L170.7 232.0L164.4 243.9L156.2 250.9L157.5 257.1L154.0 256.6L152.9 265.4L146.6 269.2L144.9 267.8L128.1 271.1L122.6 273.8L123.2 279.6L121.0 283.8L125.2 285.8L128.5 294.8L125.3 301.2L119.4 307.6L118.8 313.5L125.9 319.2L131.7 317.9L134.5 320.2L145.3 319.4L145.2 314.1L156.5 316.8L167.3 322.1L174.4 323.4L173.9 327.4L183.3 333.2L189.6 330.4L194.8 333.7L200.3 333.8L201.1 331.3L207.8 328.9L214.7 330.4L211.1 325.7L210.7 311.2L212.8 305.0L220.2 298.4L235.2 288.9L239.7 288.1L242.5 291.5L253.1 282.5L254.0 275.9L259.4 270.3L256.2 267.8Z",184,284],"Bourgogne-Franche-Comté":["M314.4 138.2L310.9 129.1L300.3 121.9L291.0 122.7L288.5 120.2L284.0 121.3L277.9 127.6L277.7 132.1L270.7 133.2L267.1 136.3L264.3 133.2L259.3 132.6L259.7 128.6L254.6 121.4L232.9 124.2L227.6 115.6L219.5 106.3L210.7 108.2L207.8 115.9L212.5 120.8L209.5 129.6L205.5 131.2L208.9 138.0L206.5 146.4L209.1 149.5L211.3 157.3L210.4 167.0L214.6 170.8L225.0 168.8L228.7 175.9L234.8 178.9L235.5 184.3L232.9 188.5L243.1 189.9L246.1 185.5L252.0 185.0L256.2 189.7L259.6 177.3L269.2 178.7L274.6 185.9L278.1 182.6L284.2 185.0L288.6 179.5L290.2 172.8L297.6 166.0L297.6 159.4L301.5 157.6L312.2 143.9L307.7 143.6L310.1 138.4Z",246,155],"Pays de la Loire":["M103.2 182.2L107.3 180.6L112.5 183.1L116.0 179.2L116.4 171.8L109.3 156.1L116.9 157.4L118.9 155.1L135.0 152.1L140.0 135.4L149.4 133.2L155.5 122.7L154.5 119.0L157.5 115.6L154.7 114.1L144.7 108.2L142.1 102.9L133.7 106.1L131.0 99.8L116.4 103.0L108.5 100.5L107.4 109.1L108.5 119.1L105.0 120.7L102.7 127.1L97.5 125.2L91.7 128.8L81.6 130.8L78.9 136.7L71.5 137.5L68.9 139.9L75.6 145.5L79.1 143.2L78.3 148.6L82.4 153.9L78.6 161.7L84.9 169.0L85.9 174.0L93.5 177.6L100.7 183.3Z",120,135],"Bretagne":["M71.5 137.5L78.9 136.7L81.6 130.8L91.7 128.8L97.5 125.2L102.7 127.1L105.0 120.7L108.5 119.1L107.4 109.1L108.5 100.5L103.9 98.9L99.2 101.2L96.1 94.4L89.9 94.8L90.0 91.4L80.5 95.7L78.3 91.2L68.8 97.7L59.4 83.1L49.2 83.6L47.3 89.3L41.6 87.1L40.2 90.9L37.6 86.7L29.1 89.4L22.7 89.2L17.0 93.9L16.9 99.5L27.0 97.9L22.0 101.4L27.3 105.6L27.6 109.3L17.7 109.9L24.9 116.3L24.5 120.4L28.2 120.9L35.1 117.8L37.5 121.8L45.6 123.2L56.4 131.7L64.1 130.3L62.6 135.1L70.7 134.7Z",53,106],"Normandie":["M96.1 94.4L99.2 101.2L103.9 98.9L108.5 100.5L116.4 103.0L131.0 99.8L133.7 106.1L142.1 102.9L144.7 108.2L154.7 114.1L154.5 108.6L159.4 104.9L155.6 96.1L161.2 93.2L166.6 93.2L172.6 86.2L171.7 82.1L175.8 80.9L177.8 75.4L179.9 74.7L177.6 58.2L177.8 50.8L170.5 44.0L165.6 47.8L153.5 50.7L142.7 55.8L139.2 64.5L146.6 66.4L140.5 67.5L131.0 72.2L126.4 69.7L116.4 68.5L107.7 65.5L105.0 60.6L107.0 58.2L103.2 54.7L98.1 56.6L90.1 53.5L92.2 65.9L96.9 72.9L97.8 80.5L97.2 90.6L101.5 94.1Z",143,85],"Corse":["M388.3 341.1L391.9 334.7L390.0 318.7L387.3 315.4L387.8 308.0L385.5 301.2L383.4 302.4L383.0 314.3L377.8 312.8L375.5 315.8L367.5 319.7L363.7 328.1L367.5 330.3L364.2 335.3L369.6 339.1L365.5 342.2L371.0 343.3L369.2 351.0L375.6 351.8L372.3 357.1L381.9 361.1L387.7 355.6L389.0 350.3Z",379,329],"Centre-Val de Loire":["M172.6 86.2L166.6 93.2L161.2 93.2L155.6 96.1L159.4 104.9L154.5 108.6L154.7 114.1L157.5 115.6L154.5 119.0L155.5 122.7L149.4 133.2L140.0 135.4L135.0 152.1L141.1 156.8L141.3 160.4L150.4 159.9L155.6 168.3L156.6 173.7L160.8 176.1L163.7 182.3L168.7 183.1L177.9 179.5L190.4 180.9L194.2 177.1L199.7 176.1L198.8 172.1L210.4 167.0L211.3 157.3L209.1 149.5L206.5 146.4L208.9 138.0L205.5 131.2L209.5 129.6L212.5 120.8L207.8 115.9L195.9 116.7L197.5 114.0L194.7 110.0L189.9 109.0L184.4 111.3L182.8 105.0L179.9 104.0L174.4 95.1Z",178,143],"Île-de-France":["M207.8 115.9L210.7 108.2L219.5 106.3L223.0 98.8L219.5 93.6L221.4 89.9L214.0 84.2L213.1 80.8L199.4 81.1L193.4 77.7L186.9 76.3L182.3 77.9L177.8 75.4L175.8 80.9L171.7 82.1L172.6 86.2L174.4 95.1L179.9 104.0L182.8 105.0L184.4 111.3L189.9 109.0L194.7 110.0L197.5 114.0L195.9 116.7Z",201,96],"Guadeloupe":["M57.5 425.5L51.4 427.0L49.7 423.6L52.3 419.5L55.1 419.1L57.9 422.8ZM36.0 401.0L34.7 405.3L35.6 417.2L27.8 422.6L23.3 413.8L21.6 399.7L25.2 396.3L32.5 399.7L34.4 402.2ZM64.3 400.1L67.5 397.6L70.5 397.5L65.7 400.3ZM36.6 403.1L39.8 395.7L37.5 391.0L41.8 387.0L45.0 389.6L47.7 397.4L52.3 398.4L59.9 403.4L40.5 406.4Z",46,408],"Martinique":["M141.1 424.2L135.9 429.0L134.5 427.2L136.8 425.5L136.1 422.9L133.5 424.3L118.7 423.8L115.5 419.3L120.9 414.9L123.2 416.7L125.0 414.9L123.3 410.7L116.8 411.3L110.9 405.8L109.3 398.8L105.1 393.2L105.7 389.7L112.9 387.0L124.5 392.9L128.1 398.4L135.2 395.9L132.1 399.6L130.4 398.3L130.4 402.0L132.7 402.6L130.1 405.9L134.5 406.4L132.7 407.0L133.3 408.4L137.8 412.2L138.1 414.4L139.3 413.7L138.7 419.3Z",123,408],"Guyane":["M187.6 417.2L190.1 411.7L185.9 406.7L184.4 396.7L190.6 387.0L202.7 390.9L209.8 396.4L209.1 398.8L210.4 397.0L212.8 399.1L212.5 403.3L214.1 399.6L215.4 400.2L216.8 406.5L209.0 417.0L206.2 424.4L202.5 428.0L192.7 426.0L188.7 429.0L184.3 427.7L182.9 426.5L188.0 420.4Z",200,408],"La Réunion":["M292.9 403.6L301.2 411.4L297.9 426.7L288.0 429.0L279.7 428.8L262.4 420.8L258.2 414.9L257.7 410.3L252.8 400.9L257.6 395.5L257.6 391.1L266.8 387.1L280.0 388.1L288.9 393.1Z",277,408],"Mayotte":["M360.1 397.7L360.5 403.0L356.6 407.9L359.3 413.8L354.2 423.5L356.4 426.5L353.9 429.0L353.2 427.7L345.7 428.2L345.4 425.2L342.5 424.8L344.8 421.0L341.5 417.9L344.1 416.5L349.0 420.7L350.4 418.5L344.1 410.6L346.6 409.8L344.5 400.8L340.0 397.7L339.1 393.3L344.9 387.0L345.7 388.7L344.1 389.5L350.6 395.3ZM367.2 399.3L368.9 402.6L367.9 406.4L365.4 401.3Z",354,408]};
 // Étiquettes : [texte, x, y] ; "|" = retour à la ligne
@@ -259,7 +308,7 @@ function matchs(n,j,f,faits){const i=NOMS.indexOf(n),t=(n===moi?CHEZ_MOI:TAILLE[
 const PSEUDO={r:['Zébulon','Paprika','Mirabelle','Tatie Panenka','Ketchup','Grenadine','Lucarne','Cerise','Filou','Pastèque','Piment','Radis','Coquelicot','Tomate','Groseille','Petit Pont','Papillote','Rouget'],
   b:['Myrtille','Bigorneau','Pistache','Tonton Penalty','Curaçao','Lavande','Glaçon','Requin','Baleine','Crampon','Moustique','Saphir','Orage','Bleuet','Denim','Transat','Marinière','Grand Pont']};
 let S={J:0,seed:1,faits:[],hist:[]},camp=null,moi=null,perso=null,encours=false; // S : la carte gardée ; hist : [jour, Rouges, Bleus]
-let etat='jour',D={},vJ=0,vF=[],son=true,ouvert=null,bilan=null,passer=false,cadre=null,fini_=null; // vJ, vF : jour et matchs affichés
+let etat='jour',D={},vJ=0,vF=[],ouvert=null,bilan=null,passer=false,cadre=null,fini_=null; // vJ, vF : jour et matchs affichés
 const somme=k=>S.hist.reduce((a,x)=>a+x[k],0),tete_=n=>D[n].r>D[n].b?'r':D[n].b>D[n].r?'b':null,s_=n=>n>1?'s':'';
 function meilleur(n,c){const i=NOMS.indexOf(n),f=vJ===S.J&&etat==='jour'?part(paris().s):1,q=n===moi&&c===camp?vF.filter(Boolean).length:0,v=Math.min(D[n][c]-q,Math.round((2+de(vJ,i,c==='r'?501:502)%4)*f));
   return q&&q>=v?{nom:'Toi',v:q,toi:1}:{nom:PSEUDO[c][i],v}}
@@ -270,14 +319,15 @@ function lire(){
   try{q=JSON.parse(localStorage.getItem('peno')||'null')}catch(e){}
   if(q&&CAMPS[q.camp]&&NOMS.includes(q.region)){camp=q.camp;moi=q.region;perso=q.perso?lirePerso(camp,q.perso):null}
   const j=manche();let c=null;
-  try{const x=JSON.parse(localStorage.getItem('peno-solo')||'null');if(x&&[x.J,x.seed].every(Number.isInteger)&&Array.isArray(x.faits)&&Array.isArray(x.hist))c={J:x.J,seed:x.seed,faits:x.faits.map(v=>v?1:0).slice(0,MATCHS),hist:x.hist.filter(h=>Array.isArray(h)&&h.every(v=>Number.isInteger(v)&&v>=0)&&h.length===3)}}catch(e){}
+  try{const x=JSON.parse(localStorage.getItem('peno-solo')||'null');if(x&&[x.J,x.seed].every(Number.isInteger)&&Array.isArray(x.faits)&&Array.isArray(x.hist))c={J:x.J,seed:x.seed,faits:x.faits.map(v=>v?1:0).slice(0,MATCHS),hist:x.hist.filter(h=>Array.isArray(h)&&h.every(v=>Number.isInteger(v)&&v>=0)&&h.length===3),tot:Array.isArray(x.tot)&&x.tot.length===2&&x.tot.every(v=>Number.isInteger(v)&&v>=0)?x.tot:null}}catch(e){}
   S=c||{J:j,seed:Math.random()*2147483647|0,faits:q&&moi&&q.jour===texteJour(j)&&Array.isArray(q.faits)?q.faits.map(v=>v?1:0).slice(0,MATCHS):[],hist:[]};
+  if(!S.tot)S.tot=[S.faits.length,S.faits.filter(Boolean).length]; // matchs joués et gagnés depuis le début
   if(S.J>j)S.J=j;S.hist=S.hist.filter(h=>h[0]<j);
   if(!moi&&S.J<j){S.J=j;S.faits=[]}
   encours=!!(moi&&q.match&&q.jour===texteJour(S.J)&&Array.isArray(q.match.res)&&q.match.res.length);
   if(!c)garder()}
 function garder(){try{localStorage.setItem('peno-solo',JSON.stringify(S))}catch(e){}}
-function choisir(c,n){camp=c;moi=n;perso=null;S.faits=[];garder();try{localStorage.setItem('peno',JSON.stringify({camp,region:moi,perso:null,jour:texteJour(S.J),faits:[],match:null,dernier:null}))}catch(e){}}
+function choisir(c,n){camp=c;moi=n;perso=null;S.faits=[];S.tot=[0,0];garder();try{localStorage.setItem('peno',JSON.stringify({camp,region:moi,perso:null,jour:texteJour(S.J),faits:[],match:null,dernier:null}))}catch(e){}}
 /* ---------- DESSIN DE LA CARTE ---------- */
 {const NS=n=>`<g class="reg" data-n="${n.replace(/"/g,'')}" role="button" tabindex="0"><path d="${GEO[n][0]}"/></g>`;
 const om=NOMS.filter(n=>!ETIQ[n]),met=NOMS.filter(n=>ETIQ[n]);
@@ -332,20 +382,32 @@ function soirs(){const m=(a,b,v)=>`<div>${[[a,'r'],[b,'b'],[v,'v']].filter(x=>x[
   ouvrir(`<h2 id="titre">Soirs passés</h2><p>${h.length?'Régions prises chaque soir sur ta carte. En gris : les égalités, sans point.':'Ta carte vient de commencer. Le premier résultat tombe à 20 h.'}</p>${h.map(([j,a,b])=>`<div class="soir">${joli(j)}${m(a,b,18-a-b)}</div>`).reverse().join('')}${h.length?`<p style="margin-top:12px">Total : ${somme(1)} pour les Rouges, ${somme(2)} pour les Bleus.</p>`:''}${retour}`)}
 function regles(){ouvrir(`<h2 id="titre">Comment ça marche</h2><ul><li>Un match, c'est 5 tirs et 5 plongeons, puis la mort subite en cas d'égalité.</li><li>Tu joues 5 matchs par jour dans ta région, avant 19 h 45.</li><li>Un match gagné donne 1 point à ton camp dans ta région. Un match perdu donne 1 point à l'autre camp.</li><li>À 20 h, heure de Paris, le camp qui a gagné le plus de matchs prend la région et marque 1 point national. En cas d'égalité, personne ne marque.</li><li>Dès 20 h, la journée suivante commence et tu as 5 nouveaux matchs.</li></ul>
   <h3>Avec qui tu joues</h3><p>Cette carte n'est qu'à toi. Tous les autres joueurs sont des robots, et leurs résultats sont inventés, avec les mêmes chances pour les deux camps. Ce n'est pas la vraie France.</p>
-  <button class="act w large" data-a="son">${son?'Couper le son':'Remettre le son'}</button>${moi&&etat!=='revele'?'<button class="act w large" data-a="perso">Changer mon personnage</button>':''}<button class="act n large" data-a="fermer">Retour à la carte</button><button class="lien" data-a="infos">Qui fait ce jeu ? Vie privée</button>`)}
-let sur=0;function infos(){sur=0;ouvrir(`<h2 id="titre">À propos du jeu</h2>${$('t-infos').innerHTML}<p>Contours de la carte : Natural Earth.</p><button class="lien" data-a="effacer">Effacer mon camp, ma région, mon personnage et mes résultats</button>${retour}`);
+  <button class="act n large" data-a="fermer">Retour à la carte</button><button class="lien" data-a="infos">Qui fait ce jeu ? Vie privée</button>`)}
+/* ---------- PARAMÈTRES ET PROFIL ---------- */
+let sur=0;function reglages(){sur=0;const l=(k,n,o)=>`<button class="regl" role="switch" data-a="regl" data-k="${k}" aria-checked="${REG[k]&&!o}" ${o?'disabled':''}>${n}<i></i></button>`;
+  ouvrir(`<h2 id="titre">Paramètres</h2>${l('son','Tous les sons')}${l('musique','Musique',!REG.son)}<p class="note">Pas de son sur iPhone ? Monte le volume et coupe le mode silencieux.</p>
+  <button class="act ${camp||'n'} large" data-a="profil">Mon profil</button><button class="act n large" data-a="fermer">Retour à la carte</button>
+  <button class="lien" data-a="infos">Qui fait ce jeu ? Vie privée</button><button class="lien" data-a="effacer" style="margin-top:0">Effacer toutes mes données</button>`)}
+function profil(ok){if(!moi)return ouvrir(`<h2 id="titre">Mon profil</h2><p>Choisis d'abord ton camp et ta région sur la carte. Tu pourras ensuite créer ton personnage.</p>${retour}`);
+  const j=perso||neufPerso(camp),[n,g]=S.tot;
+  ouvrir(`<h2 id="titre">Mon profil</h2><div class="carteid ${camp}"><canvas id="p-id" aria-hidden="true"></canvas><div><b>${PERSOS[camp][j.p].nom}</b>Camp : les ${CAMPS[camp].n}<br>Région : ${moi}</div></div>
+  <div class="chif"><div><b>${n}</b>match${s_(n)} joué${s_(n)}</div><div><b>${g}</b>gagné${s_(g)}</div><div><b>${n?Math.round(100*g/n):0} %</b>de victoires</div></div>
+  <p class="note" role="status">${ok?'<b>C\'est sauvegardé !</b> ':''}Ton personnage est gardé dans ce téléphone et revient à chaque match.</p>
+  ${etat!=='revele'?'<button class="act n large" data-a="perso">Modifier mon personnage</button>':''}<button class="act w large" data-a="reglages">Paramètres</button>${retour}`);
+  portrait($('p-id'),camp,j,'rire')}
+function infos(){sur=0;ouvrir(`<h2 id="titre">À propos du jeu</h2>${$('t-infos').innerHTML}<p>Contours de la carte : Natural Earth.</p><p>Musique : « La Marseillaise », de Rouget de Lisle (1792), rejouée par le jeu.</p>${retour}`);
   for(const e of $('feuille').querySelectorAll('[data-site]')){const v=SITE[e.dataset.site];e.textContent=v||'à compléter';e.className=v?'':'vide'}}
 /* ---------- MATCH : le jeu de tirs au but s'ouvre par-dessus la carte (match.html, même site) ---------- */
 function ouvrirMatch(p){if(cadre||!moi||etat==='revele'||!p&&(etat!=='jour'||S.J!==manche()||S.faits.length>=MATCHS))return;fermer();fini_=null;
-  cadre=document.createElement('iframe');cadre.id='match';cadre.title='Match de tirs au but';cadre.dataset.perso=p?1:'';cadre.src='match.html';document.body.append(cadre)}
+  cadre=document.createElement('iframe');cadre.id='match';cadre.title='Match de tirs au but';cadre.dataset.perso=p?1:'';cadre.src='match.html';document.body.append(cadre);niveaux();if(!p)ambiance()}
 addEventListener('message',e=>{const m=e.data;if(!cadre||e.source!==cadre.contentWindow||e.origin!==location.origin||!m||!m.peno)return;const dire=x=>cadre.contentWindow.postMessage(x,location.origin);
-  if(m.pret)dire({depart:1,camp,region:moi,jour:texteJour(S.J),faits:S.faits,son,perso:!!cadre.dataset.perso});
-  if(m.fin&&!fini_&&!cadre.dataset.perso&&S.faits.length<MATCHS){if(S.J!==manche())dire({trop:1});else{S.faits.push(m.v?1:0);garder();fini_={c:m.v?camp:camp==='r'?'b':'r',g:!!m.v}}}
-  if(m.fermer){cadre.remove();cadre=null;const f=etat==='fini';if(f){try{const q=JSON.parse(localStorage.getItem('peno'));perso=lirePerso(camp,q.perso)}catch(_){}return}lire();calculer();tout();panneau();
+  if(m.pret)dire({depart:1,camp,region:moi,jour:texteJour(S.J),faits:S.faits,perso:!!cadre.dataset.perso});
+  if(m.fin&&!fini_&&!cadre.dataset.perso&&S.faits.length<MATCHS){if(S.J!==manche())dire({trop:1});else{S.faits.push(m.v?1:0);S.tot[0]++;S.tot[1]+=m.v?1:0;garder();fini_={c:m.v?camp:camp==='r'?'b':'r',g:!!m.v}}}
+  if(m.fermer){const p=cadre.dataset.perso;cadre.remove();cadre=null;niveaux();if(p)try{navigator.storage?.persist?.()?.catch?.(()=>{})}catch(_){}const f=etat==='fini';if(f){try{const q=JSON.parse(localStorage.getItem('peno'));perso=lirePerso(camp,q.perso)}catch(_){}if(p)profil(1);return}lire();calculer();tout();panneau();if(p)profil(1);
     if(fini_&&etat!=='avoir'){const{c,g}=fini_;balle(moi,c);cri(g?'Gagné !':'Perdu…',`+1 pour les ${CAMPS[c].n} ${en(moi)}`,2600)}fini_=null}});
 /* ---------- LE RÉSULTAT DE 20 H ---------- */
 const attendre=ms=>new Promise(r=>setTimeout(r,ms));
-async function vingt(){if(etat!=='avoir')return;fermer();etat='revele';passer=calme;$('cri').innerHTML='';NOMS.forEach(n=>D[n].vu=0);tout();panneau();visages('peur','peur');
+async function vingt(){if(etat!=='avoir')return;fermer();etat='revele';niveaux();passer=calme;$('cri').innerHTML='';NOMS.forEach(n=>D[n].vu=0);tout();panneau();visages('peur','peur');
   const f=[0,0],base=[somme(1),somme(2)];for(let i=0;i<10&&!passer;i++)caisse(i*.09);if(!passer)await attendre(1000);
   const ordre=NOMS.filter(n=>n!==moi).sort(()=>Math.random()-.5);ordre.push(moi);
   for(const n of ordre){const t=tete_(n);D[n].vu=1;peindre(n);if(t)f[+(t==='b')]++;$('sr').textContent=base[0]+f[0];$('sb').textContent=base[1]+f[1];
@@ -356,7 +418,7 @@ async function vingt(){if(etat!=='avoir')return;fermer();etat='revele';passer=ca
   const v=18-f[0]-f[1],t=tete_(moi),g=f[0]>f[1]?'r':f[1]>f[0]?'b':null;
   bilan={titre:g?`Les ${CAMPS[g].n} gagnent la soirée, ${Math.max(...f)} à ${Math.min(...f)}`:`Égalité ce soir-là, ${f[0]} partout`,
     texte:(t?t===camp?`Ta région est à vous ! +1 point pour les ${CAMPS[camp].n}.`:`Ta région passe aux ${CAMPS[t].n}. Revanche dès maintenant !`:'Égalité dans ta région : personne ne marque.')+(v?` ${v} région${s_(v)} à égalité.`:'')+(rate?` Les robots ont aussi joué ${rate} autre${s_(rate)} soir${s_(rate)} : regarde « Soirs passés ».`:'')};
-  etat='fini';tout();panneau();visages(g?g==='r'?'rire':'triste':null,g?g==='b'?'rire':'triste':null);
+  etat='fini';baisser(2.6);tout();panneau();visages(g?g==='r'?'rire':'triste':null,g?g==='b'?'rire':'triste':null);
   t===camp?FANFARE.gagne():t?FANFARE.perdu():caisse(0);if(t)cri(t===camp?'Région prise !':'Région perdue…',moi,2600)}
 /* ---------- LE TEMPS QUI PASSE ---------- */
 function calculer(){const p=paris(),j=manche(),direct=etat==='ferme';etat=S.J<j?'avoir':p.s>=FIN&&p.s<VINGT?'ferme':'jour';vJ=S.J;vF=S.faits.slice();
@@ -369,12 +431,12 @@ function battre(){if(cadre||document.hidden||etat==='revele'||etat==='fini')retu
 setInterval(battre,1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!cadre&&etat!=='revele'&&etat!=='fini'){const c=camp,m=moi;lire();if(!moi&&!m)camp=c;battre();panneau();marques()}});
 /* ---------- COMMANDES ---------- */
-const A={camp:e=>{camp=e.dataset.k;panneau()},jouer:()=>ouvrirMatch(0),perso:()=>ouvrirMatch(1),vingt,passer(){passer=true},fermer,regles,soirs,infos,
+const A={camp:e=>{camp=e.dataset.k;panneau()},jouer:()=>ouvrirMatch(0),perso:()=>ouvrirMatch(1),vingt,passer(){passer=true},fermer,regles,soirs,infos,reglages,profil:()=>profil(),
   demain(){etat='jour';visages();calculer();tout();panneau()},
-  son(){son=!son;sonOn=son;if(sortie)sortie.gain.setTargetAtTime(son?1:0,ac.currentTime,.02);regles()},
+  regl(e){const k=e.dataset.k;regler(k,!REG[k]);reglages();$('feuille').querySelector(`[data-k=${k}]`).focus({preventScroll:true})},
   mienne(e){const n=ouvert;fermer();choisir(e.dataset.k,n);calculer();tout();panneau();cri('C\'est ta région !',etat==='jour'?'Joue tes 5 matchs avant 19 h 45':'Les matchs reprennent à 20 h',2600)},
-  effacer(e){if(!sur){sur=1;e.textContent='Appuie encore une fois pour tout effacer';return}try{for(const k of['peno','peno-solo','peno-carte','peno-carte-etat'])localStorage.removeItem(k)}catch(_){}location.reload()}};
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){if(!b.disabled){audio();A[b.dataset.a](b)}return}
+  effacer(e){if(!sur){sur=1;e.textContent='Appuie encore une fois pour tout effacer';return}try{for(const k of['peno','peno-solo','peno-carte','peno-carte-etat','peno-reglages'])localStorage.removeItem(k)}catch(_){}location.reload()}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){if(!b.disabled){audio(true);A[b.dataset.a](b)}return}
   const r=e.target.closest('.reg'),t=e.target.closest('[data-t]');if((r||t)&&etat!=='revele')fiche(r?r.dataset.n:t.dataset.t)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')fermer();const r=e.target.closest?.('.reg');if(r&&etat!=='revele'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();fiche(r.dataset.n)}});
 $('voile').onclick=fermer;

@@ -198,24 +198,33 @@ function verdict(s,k){
 }
 
 /* ---------- SON ---------- */
-let ac,bruit,foule,sortie,sonOn=true;
-function audio(){try{
-  if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();
+let ac,bruit,foule,sortie,sonOn=true,bloque=false,enAttente=null;
+// Un seul moteur de son pour tout le jeu : celui de la carte. Le match (dans son cadre) l'emprunte, il est donc déjà débloqué au coup d'envoi.
+const HAUT=(()=>{try{return parent!==self&&parent.SON||null}catch(e){return null}})();
+const muet=()=>!ac||!sonOn||ac.state!=='running'; // en pause, on ne range rien : sinon tout partirait d'un coup au réveil
+function audio(geste){
+  if(HAUT){({ac,bruit,foule,sortie}=HAUT.audio(geste));sonOn=HAUT.reg.son;return}
+  try{
+  if(ac&&geste&&bloque&&ac.state!=='running'){try{ac.close()}catch(e){}ac=null} // l'iPhone a coupé ce moteur pour de bon : on en refait un
+  if(!ac){bloque=false;ac=new(window.AudioContext||window.webkitAudioContext)();
     bruit=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=bruit.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-    const s=ac.createBufferSource(),f=ac.createBiquadFilter();foule=ac.createGain();s.buffer=bruit;s.loop=true;f.type='bandpass';f.frequency.value=650;f.Q.value=.6;foule.gain.value=0;sortie=ac.createGain();const lim=ac.createDynamicsCompressor();sortie.connect(lim).connect(ac.destination);s.connect(f).connect(foule).connect(sortie);s.start()}
-  if(ac.state!=='running')ac.resume();
-  sortie.gain.setTargetAtTime(sonOn?1:0,ac.currentTime,.02);foule.gain.setTargetAtTime(sonOn?.035:0,ac.currentTime,.3)}catch(e){}}
-function ton(f0,f1,d,vol,type='sine',w=0){if(!ac||!sonOn)return;const t=ac.currentTime+w,o=ac.createOscillator(),v=ac.createGain();o.type=type;
+    const s=ac.createBufferSource(),f=ac.createBiquadFilter();foule=ac.createGain();s.buffer=bruit;s.loop=true;f.type='bandpass';f.frequency.value=650;f.Q.value=.6;foule.gain.value=0;sortie=ac.createGain();const lim=ac.createDynamicsCompressor();sortie.connect(lim).connect(ac.destination);s.connect(f).connect(foule).connect(sortie);s.start();
+    ac.onstatechange=()=>{if(ac&&ac.state==='running'){bloque=false;const a=enAttente;enAttente=null;if(a&&Date.now()-a.t<1500)a.f()}};if(typeof brancherMusique==='function')brancherMusique(lim)}
+  if(ac.state!=='running'){const a=ac;a.resume()?.catch?.(()=>{});if(geste)setTimeout(()=>{if(a===ac&&a.state!=='running'&&!document.hidden)bloque=true},700)}
+  if(typeof niveaux==='function')niveaux()}catch(e){}}
+function quandPret(f){if(HAUT)return HAUT.quandPret(f);if(ac&&ac.state==='running')f();else enAttente={f,t:Date.now()}}
+for(const e of['touchend','pointerup','click','keydown'])addEventListener(e,()=>{if(!ac||ac.state!=='running')audio(true)},{capture:true,passive:true}); // chaque toucher réveille le son s'il dort
+function ton(f0,f1,d,vol,type='sine',w=0){if(muet())return;const t=ac.currentTime+w,o=ac.createOscillator(),v=ac.createGain();o.type=type;
   o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+d);v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(v).connect(sortie);o.start(t);o.stop(t+d)}
-function souffle(fr,d,vol){if(!ac||!sonOn)return;const t=ac.currentTime,s=ac.createBufferSource(),f=ac.createBiquadFilter(),v=ac.createGain();s.buffer=bruit;f.type='bandpass';f.frequency.value=fr;
+function souffle(fr,d,vol){if(muet())return;const t=ac.currentTime,s=ac.createBufferSource(),f=ac.createBiquadFilter(),v=ac.createGain();s.buffer=bruit;f.type='bandpass';f.frequency.value=fr;
   v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(f).connect(v).connect(sortie);s.start(t);s.stop(t+d)}
 // Fanfare de village : trompettes, tuba et tambour, fabriqués par le code. w : dans combien de secondes
-function cuivre(w,f,l,vol=.13,bas){if(!ac||!sonOn)return;const t=ac.currentTime+w,v=ac.createGain(),q=ac.createBiquadFilter(),m=ac.createOscillator(),mg=ac.createGain();q.type='lowpass';q.frequency.value=bas?600:f*4.5;m.frequency.value=5.5;mg.gain.value=f*.012;m.connect(mg);
+function cuivre(w,f,l,vol=.13,bas){if(muet())return;const t=ac.currentTime+w,v=ac.createGain(),q=ac.createBiquadFilter(),m=ac.createOscillator(),mg=ac.createGain();q.type='lowpass';q.frequency.value=bas?600:f*4.5;m.frequency.value=5.5;mg.gain.value=f*.012;m.connect(mg);
   v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(vol,t+.03);v.gain.setValueAtTime(vol,t+l*.6);v.gain.exponentialRampToValueAtTime(.0001,t+l);
   for(const[k,ty]of[[1,'sawtooth'],[1.006,'square']]){const o=ac.createOscillator();o.type=bas?'triangle':ty;o.frequency.value=f*k;mg.connect(o.frequency);o.connect(q);o.start(t);o.stop(t+l)}
   m.start(t);m.stop(t+l);q.connect(v).connect(sortie)}
 const tuba=(w,f,l=.2)=>cuivre(w,f,l,.22,1);
-function caisse(w){if(!ac||!sonOn)return;const t=ac.currentTime+w,s=ac.createBufferSource(),f=ac.createBiquadFilter(),v=ac.createGain();s.buffer=bruit;f.type='bandpass';f.frequency.value=1900;f.Q.value=.7;v.gain.setValueAtTime(.25,t);v.gain.exponentialRampToValueAtTime(.001,t+.12);s.connect(f).connect(v).connect(sortie);s.start(t);s.stop(t+.13);ton(190,120,.09,.2,'triangle',w)}
+function caisse(w){if(muet())return;const t=ac.currentTime+w,s=ac.createBufferSource(),f=ac.createBiquadFilter(),v=ac.createGain();s.buffer=bruit;f.type='bandpass';f.frequency.value=1900;f.Q.value=.7;v.gain.setValueAtTime(.25,t);v.gain.exponentialRampToValueAtTime(.001,t+.12);s.connect(f).connect(v).connect(sortie);s.start(t);s.stop(t+.13);ton(190,120,.09,.2,'triangle',w)}
 const grosse=w=>ton(120,42,.3,.5,'sine',w);
 const FANFARE={
   but(){[[392,0,.13],[392,.15,.13],[523,.3,.13],[659,.45,.28],[523,.75,.13],[784,.9,.6]].forEach(([f,w,l])=>{cuivre(w+.05,f,l);cuivre(w+.05,f*.75,l,.06)});[0,.3,.6,.9].forEach((w,i)=>{tuba(w+.05,i%2?98:131);caisse(w+.2)});grosse(.95)},
@@ -223,7 +232,7 @@ const FANFARE={
   rate(){[[165,.05],[147,.33],[131,.61]].forEach(([f,w])=>cuivre(w,f,.25,.16));tuba(.89,98,.6)},
   gagne(){[[523,0,.2],[523,.22,.1],[523,.33,.1],[659,.45,.2],[587,.67,.1],[659,.78,.1],[784,.9,.42],[659,1.35,.2],[784,1.57,.2],[1047,1.8,.9]].forEach(([f,w,l])=>{cuivre(w,f,l,.12);cuivre(w,f*.75,l,.06)});for(let i=0;i<9;i++){tuba(i*.225,i%2?98:131,.18);if(i%2)caisse(i*.225)}grosse(1.8);grosse(0)},
   perdu(){[[392,0],[370,.32],[349,.64]].forEach(([f,w])=>cuivre(w,f/2,.28,.15));tuba(.98,82,1.1);cuivre(.98,165,1,.1);grosse(.98)}};
-function clameur(vol){if(!ac||!sonOn)return;const t=ac.currentTime;foule.gain.cancelScheduledValues(t);foule.gain.setTargetAtTime(vol,t,.06);foule.gain.setTargetAtTime(.035,t+.9,.4)}
+function clameur(vol){if(muet())return;HAUT?.baisser(2.2);const t=ac.currentTime;foule.gain.cancelScheduledValues(t);foule.gain.setTargetAtTime(vol,t,.06);foule.gain.setTargetAtTime(.035,t+.9,.4)}
 
 /* ---------- PERSPECTIVE ET DÉCOR ---------- */
 let W,H,dpr,ppm,cx,hy,cam,foc,public_=[];
@@ -472,8 +481,8 @@ function garder(){vue='garde';vider();etat='attente';tt=-G.course-entre(G.attent
   $('aide').textContent=adv.length<2?'Glisse du bon côté, juste quand il tire':res.length>5?'Mort subite : arrête-le !':'À toi de plonger'}
 function passer(f){etat='passe';rideau={t:0,f}}
 function lancer(){ // commence un match, ou reprend celui qui était en cours
-  const m=E.match;moi=E.camp;res=m?m.res:[];adv=m?m.adv:[];histo=[];rideau=null;lui=neufPerso(autre(),m&&PERSOS.r[m.op]?m.op:Math.random()*3|0);montrer(null);audio();ton(2300,2100,.28,.08,'square');
-  if(!m){E.match={res,adv,op:lui.p};garderE();for(let i=0;i<6;i++)caisse(.32+i*.06)}
+  const m=E.match;moi=E.camp;res=m?m.res:[];adv=m?m.adv:[];histo=[];rideau=null;lui=neufPerso(autre(),m&&PERSOS.r[m.op]?m.op:Math.random()*3|0);montrer(null);audio();quandPret(()=>{audio();ton(2300,2100,.28,.08,'square');ton(2320,2120,.28,.05,'square',.02);if(!m)for(let i=0;i<6;i++)caisse(.32+i*.06)});
+  if(!m){E.match={res,adv,op:lui.p};garderE()}
   if(res.length>adv.length)garder();else if(decide()){score();return terminer()}else poser();score()}
 function terminer(){etat='menu';const a=total(res),b=total(adv),v=a>b;
   $('fin').querySelector('h2').textContent=(v?'Gagné ':'Perdu ')+a+' à '+b;
@@ -483,7 +492,7 @@ function terminer(){etat='menu';const a=total(res),b=total(adv),v=a>b;
   $('adv').textContent=`${PERSOS[autre()][lui.p].nom} : « ${PERSOS[autre()][lui.p].mot} » `;$('adv').insertAdjacentHTML('beforeend','<span id="robot">Robot</span>');
   $('suivant').textContent='Voir la carte';
   pastilles();montrer('fin');portrait($('p-fin'),moi,E.perso,v?'rire':'triste');$('cri').className='';$('aide').textContent='';
-  if(v){joie=1.5;clameur(.4);confettis();FANFARE.gagne()}else FANFARE.perdu()}
+  if(v){joie=1.5;clameur(.4);confettis();FANFARE.gagne()}else{HAUT?.baisser(2.2);FANFARE.perdu()}}
 function suite(){
   if(vue==='tir')passer(garder);
   else if(decide())terminer();
@@ -586,7 +595,7 @@ cv.addEventListener('pointermove',e=>{if(!doigt||e.pointerId!==doigt.id)return;c
   const a=doigt.p[0];
   if(vue==='garde'){if(Math.hypot(e.clientX-a.x,e.clientY-a.y)>=G_SEUIL){plonger(Math.atan2(e.clientX-a.x,Math.max(0,a.y-e.clientY)));doigt=null}}
   else if(a.y-e.clientY>H*.42)lacher()});
-cv.addEventListener('pointerup',e=>{if(doigt&&e.pointerId===doigt.id){doigt.p.push(point(e));lacher()}audio()});
+cv.addEventListener('pointerup',e=>{if(doigt&&e.pointerId===doigt.id){doigt.p.push(point(e));lacher()}});
 cv.addEventListener('pointercancel',e=>{if(doigt&&e.pointerId===doigt.id)lacher()});
 document.addEventListener('touchmove',e=>{if(!e.target.closest?.('.ecran'))e.preventDefault()},{passive:false});
 
@@ -635,7 +644,7 @@ function montrerPerso(){const p=PERSOS[E.camp][E.perso.p];$('p-nom').textContent
   for(const b of $('p-trio').children)b.setAttribute('aria-pressed',+b.dataset.p===E.perso.p);
   for(const b of document.querySelectorAll('.teintes button'))b.setAttribute('aria-pressed',E.perso.l[b.dataset.k]===+b.dataset.v);
   for(const[,k,o]of LIGNES){const e=$('o-'+k);if(e)e.textContent=o[E.perso.l[k]]}}
-function editer(p){premier=p;$('p-ok').textContent=p?'On joue !':'Terminé';montrer('perso');$('p-trio').style.setProperty('--c',CAMPS[E.camp].c);
+function editer(p){premier=p;$('p-ok').textContent=p?'On joue !':'Sauvegarder';montrer('perso');$('p-trio').style.setProperty('--c',CAMPS[E.camp].c);
   for(const b of $('p-trio').children){portrait(b.firstChild,E.camp,neufPerso(E.camp,+b.dataset.p));b.setAttribute('aria-label',PERSOS[E.camp][b.dataset.p].nom)}montrerPerso()}
 $('p-trio').onclick=e=>{const b=e.target.closest('button');if(b){E.perso=neufPerso(E.camp,+b.dataset.p);garderE();montrerPerso()}};
 $('p-lignes').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=+b.dataset.k;E.perso.l[k]=b.dataset.v?+b.dataset.v:(E.perso.l[k]+ +b.dataset.d+LIM[k])%LIM[k];garderE();montrerPerso()};
@@ -664,7 +673,7 @@ async function partager(b){
 for(const b of document.querySelectorAll('[data-partager]'))b.onclick=()=>partager(b);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ecran==='accueil')accueil()});
 
-$('son').onclick=()=>{sonOn=!sonOn;$('son').textContent='Son : '+(sonOn?'oui':'non');audio()};
+$('son').onclick=()=>{sonOn=!sonOn;$('son').textContent='Son : '+(sonOn?'oui':'non');HAUT?.regler('son',sonOn)};
 addEventListener('resize',taille);
 
 let avant=0;
@@ -677,7 +686,7 @@ addEventListener('message',e=>{const d=e.data;if(e.source===parent&&e.origin===l
   lireE();const j=String(d.jour);if(E.camp!==d.camp||E.region!==d.region||E.jour!==j)E.match=null;
   let nouveau=E.camp!==d.camp;try{if(!JSON.parse(localStorage.getItem(CLE)).perso)nouveau=true}catch(_){}if(nouveau)E.perso=neufPerso(d.camp);
   moi=E.camp=d.camp;E.region=d.region;E.jour=j;E.faits=d.faits.map(Number).slice(0,MATCHS);garderE();
-  sonOn=!!d.son;$('son').textContent='Son : '+(sonOn?'oui':'non');lui=neufPerso(autre(),0);
+  audio();$('son').textContent='Son : '+(sonOn?'oui':'non');lui=neufPerso(autre(),0);
   if(d.perso)editer(0);else if(nouveau)editer(1);else lancer()});
 if(parent===self)location.replace('./');else dire({pret:1});document.fonts.ready.then(()=>CACHE.clear());
 requestAnimationFrame(boucle);
