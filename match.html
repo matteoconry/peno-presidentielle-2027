@@ -455,7 +455,9 @@ function ballon(){
 // etat : menu, pret (à toi de tirer), attente (l'ordinateur prend son élan), vol (le ballon est parti), passe (changement de vue)
 let etat='menu',moi='r',res=[],adv=[],histo=[],s,k,issue,tt=0,fini=0,joie=0,poteauT=0,choc=0,lent=0,temps=0,kx=0,phase=0,doigt=null,trait_=[],rideau=null,prevu=0,penche=0,lui=neufPerso('b');
 const autre=()=>moi==='r'?'b':'r', total=a=>a.filter(Boolean).length, NOM={r:'les Rouges',b:'les Bleus'};
-const decide=()=>res.length===adv.length&&res.length>=5&&total(res)!==total(adv);
+// Fini dès que l'un des deux ne peut plus revenir avec les tirs qui lui restent (5 chacun, puis un de plus par tour de mort subite)
+const decide=()=>{const n=Math.max(5,res.length,adv.length),a=total(res),b=total(adv);return a>b+n-adv.length||b>a+n-res.length};
+const avance=()=>res.length<5||adv.length<5; // match plié avant la fin des 5 tirs
 const MOTS={
   but:[['BUT !',['Adopté à main levée !','Recomptez, ça fait bien un !','Et sans 49 amendements !']],['GOLAZO !',['Le gardien demande une enquête.']],['DEDANS !',['Une promesse tenue, enfin !']]],
   arret:[['ARRÊT !',['Motion rejetée !','Renvoyé en commission !','« Je vous ai lu comme un tract ! »']]],
@@ -483,19 +485,19 @@ function passer(f){etat='passe';rideau={t:0,f}}
 function lancer(){ // commence un match, ou reprend celui qui était en cours
   const m=E.match;moi=E.camp;res=m?m.res:[];adv=m?m.adv:[];histo=[];rideau=null;lui=neufPerso(autre(),m&&PERSOS.r[m.op]?m.op:Math.random()*3|0);montrer(null);audio();quandPret(()=>{audio();ton(2300,2100,.28,.08,'square');ton(2320,2120,.28,.05,'square',.02);if(!m)for(let i=0;i<6;i++)caisse(.32+i*.06)});
   if(!m){E.match={res,adv,op:lui.p};garderE()}
-  if(res.length>adv.length)garder();else if(decide()){score();return terminer()}else poser();score()}
+  if(decide()){score();return terminer()}if(res.length>adv.length)garder();else poser();score()}
 function terminer(){etat='menu';const a=total(res),b=total(adv),v=a>b;
   $('fin').querySelector('h2').textContent=(v?'Gagné ':'Perdu ')+a+' à '+b;
   aujourdhui();E.faits.push(v?1:0);E.match=null;E.dernier={v,a,b,res:res.slice(),subite:res.length>5};garderE();dire({fin:1,v:+v});
   const reste=MATCHS-E.faits.length;
-  $('fin').querySelector('p').textContent=(res.length>5?'En mort subite ! ':'')+(reste>0?`Encore ${reste} match${reste>1?'s':''} avant 19 h 45.`:'C\'était ton dernier match. Résultat à 20 h !');
+  $('fin').querySelector('p').textContent=(res.length>5?'En mort subite ! ':avance()?v?'Match plié : le robot ne pouvait plus revenir. ':'Match plié : tu ne pouvais plus revenir. ':'')+(reste>0?`Encore ${reste} match${reste>1?'s':''} avant 19 h 45.`:'C\'était ton dernier match. Résultat à 20 h !');
   $('adv').textContent=`${PERSOS[autre()][lui.p].nom} : « ${PERSOS[autre()][lui.p].mot} » `;$('adv').insertAdjacentHTML('beforeend','<span id="robot">Robot</span>');
   $('suivant').textContent='Voir la carte';
   pastilles();montrer('fin');portrait($('p-fin'),moi,E.perso,v?'rire':'triste');$('cri').className='';$('aide').textContent='';
   if(v){joie=1.5;clameur(.4);confettis();FANFARE.gagne()}else{HAUT?.baisser(2.2);FANFARE.perdu()}}
 function suite(){
-  if(vue==='tir')passer(garder);
-  else if(decide())terminer();
+  if(decide())terminer();
+  else if(vue==='tir')passer(garder);
   else passer(poser)}
 function confettis(){if(!calme)for(let i=0;i<60;i++)conf.push({x:W*Math.random(),y:-20-Math.random()*H*.25,vx:(Math.random()-.5)*60,vy:180+Math.random()*220,a:Math.random()*6,c:pick([CAMPS[moi].c,'#fff','#ffd22e'])})}
 function coupDePied(){caisse(0);ton(190,45,.16,.7);souffle(1800,.05,.35);try{navigator.vibrate&&navigator.vibrate(18)}catch(e){}}
